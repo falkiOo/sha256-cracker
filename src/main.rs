@@ -47,7 +47,8 @@ fn main() -> io::Result<()> {
         }
 
         //getting the content of the list and putting it in a vec
-        let content = fs::read_to_string(path)?;
+        let raw_bytes = fs::read(path)?;
+        let content = String::from_utf8_lossy(&raw_bytes);
         let words: Vec<&str> = content.lines().map(|line| line.trim_end()).collect();
 
         //words are getting split to every thread
