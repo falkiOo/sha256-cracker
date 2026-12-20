@@ -137,9 +137,7 @@ fn hash(input: &str) -> String {
     /* imports needed:
         use sha2::{Digest, Sha256};
     */
-    Sha256::digest(input.as_bytes())
-        .iter()
-        .map(|b| format!("{:02x}", b))
-        .collect()
+    let digest = Sha256::digest(input.as_bytes());
+    hex::encode(digest)
     
 }
