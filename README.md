@@ -1,5 +1,5 @@
 # CLI SHA256-cracker
-A simple CLI tool uused to brute force SHA256 encryption.
+A simple CLI tool used to brute force SHA256 encryption.
 
 ## How to use:
 1. Open `sha256-cracker.exe` or run the code manually with `cargo run --release`
