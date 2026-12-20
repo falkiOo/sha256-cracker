@@ -17,7 +17,7 @@ fn main() -> io::Result<()> {
     // --- Start ---
     if !Path::new("wordlists").exists() {
         fs::create_dir_all("wordlists");
-        print!("wordlists folder created");
+        println!("wordlists folder created");
     }
     print!("Enter SHA-256 Hash: ");
 
