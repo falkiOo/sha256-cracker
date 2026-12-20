@@ -10,9 +10,9 @@ A simple CLI tool uused to brute force SHA256 encryption.
 
 
 ## Example Repositorys:
-[SecList - Common-Credentials](https://github.com/danielmiessler/SecLists/tree/master/Passwords/Common-Credentials)
-[Top englisch-wordlists](https://github.com/david47k/top-english-wordlists)
-[rockyou.txt](https://github.com/RykerWilder/rockyou.txt)
+- [SecList - Common-Credentials](https://github.com/danielmiessler/SecLists/tree/master/Passwords/Common-Credentials)
+- [Top englisch-wordlists](https://github.com/david47k/top-english-wordlists)
+- [rockyou.txt](https://github.com/RykerWilder/rockyou.txt)
 
 **Notes:**  
   - The name of the list does not matter, its only important that it is in the `wordlists` folder directly
