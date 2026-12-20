@@ -1,13 +1,17 @@
 use sha2::{Digest, Sha256};
 use std::io::{self, Write};
 use std::fs::File;
-use std::io::BufReader;
-use std::io::BufRead;
 use std::fs;
 use std::path::Path;
 use std::fmt::Write as _;
 use rayon::prelude::*;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+// defining Affixes
+const AFFIXES: &[&str] = &[
+    "1","12","123","1234","123!","!","!!",".","*","#","?","2025","2026"
+];
 
 fn main() -> io::Result<()> {
     // --- Start ---
@@ -15,7 +19,6 @@ fn main() -> io::Result<()> {
         fs::create_dir_all("wordlists");
         print!("wordlists folder created");
     }
-
     print!("Enter SHA-256 Hash: ");
 
     // --- Hash input ---
@@ -26,12 +29,14 @@ fn main() -> io::Result<()> {
         .read_line(&mut input)
         .expect("Input error");
 
-    let search_hash = input.trim();
+    let search_hash = input.trim().to_lowercase();
     
+    
+    let found = AtomicBool::new(false); 
+    let start = Instant::now(); //timer
 
     // --- selecting list ---
     //goes through the lists one-by-one
-    let mut found: bool = false;
 
     for entry in fs::read_dir("wordlists")? {
         let entry = entry?;
@@ -40,82 +45,89 @@ fn main() -> io::Result<()> {
         if !path.is_file() {
             continue;
         }
-        let list = File::open(&path)?;
 
-        // defining Affixes
-        const AFFIXES: &[&str] = &[
-            "1","12","123","1234","123!","!","!!",".","*","#","?","2025","2026"
-        ];
+        //getting the content of the list and putting it in a vec
+        let content = fs::read_to_string(path)?;
+        let words: Vec<&str> = content.lines().map(|line| line.trim_end()).collect();
 
-        let mut reader = BufReader::new(list);
-        let mut buffer = String::new();
-        let mut word = String::with_capacity(64);
+        //words are getting split to every thread
+        words.par_iter().for_each_init(
 
-        while reader.read_line(&mut buffer)? > 0{
-            word.clear();
-            word.push_str(buffer.trim_end());
-
-            let word_len = word.len();
-
-            //checks the word itself
-            if hash(&word) == search_hash {
-                println!("Hash found: {}", word);
-                found = true;
-                break;
-            }
+            ||String::with_capacity(64),
             
-            //checks the word with suffix
-            for suf in AFFIXES {
-                word.truncate(word_len);
-                word.push_str(suf);
-
-                if hash(&word) == search_hash {
-                    println!("Hash found: {}", word);
-                    found = true;
-                    break;
+            //code that every thread runs
+            |word, &base_word| {
+                if found.load(Ordering::Relaxed) {
+                    return;
                 }
-            }
+                
+                word.clear();
+                word.push_str(&base_word);
 
-            if !found {
-                //checks with prefix
-                for pre in AFFIXES {
-                    word.clear();
-                    word.push_str(pre); 
-                    word.push_str(buffer.trim_end());
+                let word_len = &base_word.len();
+
+                //checks the word itself
+                if hash(&word) == search_hash {
+                    println!("Hash found: {} (in {:?}s)", word, start.elapsed());
+                    found.store(true, Ordering::Relaxed);
+                    return;
+                }
+                
+                //checks the word with suffix
+                for suf in AFFIXES {
+                    word.truncate(*word_len);
+                    word.push_str(suf);
 
                     if hash(&word) == search_hash {
-                        println!("Hash found: {}", word);
-                        found = true;
-                        break;
+                        println!("Hash found: {} (in {:?}s)", word, start.elapsed());
+                        found.store(true, Ordering::Relaxed);
+                        return;
                     }
                 }
 
-                if !found {
-                    //checks with numbers 0-9999
-                    word.clear();
-                    word.push_str(buffer.trim_end());
-                    for x in 0..9999 {
-                        word.truncate(word_len);
-                        write!(&mut word, "{}", x);
+                if !found.load(Ordering::Relaxed) {
+                    //checks with prefix
+                    for pre in AFFIXES {
+                        word.clear();
+                        word.push_str(pre); 
+                        word.push_str(&base_word);
 
                         if hash(&word) == search_hash {
-                            println!("Hash found: {}", word);
-                            found = true;
-                            break;
+                            println!("Hash found: {} (in {:?}s)", word, start.elapsed());
+                            found.store(true, Ordering::Relaxed);
+                            return;
                         }
                     }
 
+                    if !found.load(Ordering::Relaxed) {
+                        //checks with numbers 0-9999
+                        word.clear();
+                        word.push_str(&base_word);
+                        for x in 0..=9999 {
+                            word.truncate(*word_len);
+                            write!(&mut *word, "{}", x);
+
+                            if hash(&word) == search_hash {
+                                println!("Hash found: {} (in {:?}s)", word, start.elapsed());
+                                found.store(true, Ordering::Relaxed);
+                                return;
+                            }
+                        }
+
+                    } else {
+                        return;
+                    }
+                } else {
+                    return;
                 }
             }
-
-            buffer.clear();
-        }
-
-        if found {
+        );
+        if found.load(Ordering::Relaxed) {
             break;
         }
+    
     }
-    if !found {
+    if !found.load(Ordering::Relaxed) {
         println!("Hash was not found");
     }
     Ok(())
