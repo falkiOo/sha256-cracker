@@ -10,16 +10,37 @@ use std::time::Instant;
 
 // defining Affixes
 const AFFIXES: &[&str] = &[
-    "1","12","123","1234","123!","!","!!",".","*","#","?","2025","2026"
+    "1","12","123","1234","12345","321","123!","!","!!",".","*","#","?","2025","2026"
 ];
 
 fn main() -> io::Result<()> {
     // --- Start ---
+
+    //CPU-Usage limiter
+    //Eco mode: 80% performance, start programm with flag --eco, -e
+    let args: Vec<String> = std::env::args().collect();
+    let cpu_eco = args.iter().any(|a| a == "--eco" || a == "-e");
+
+    if cpu_eco {
+        let available_threads = std::thread::available_parallelism()
+            .map(|c| c.get())
+            .unwrap_or(1);
+
+        let new_threads = ((available_threads as f64 * 0.8).round() as usize).max(1);
+
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(new_threads)
+            .build_global()
+            .expect("Changing number of threads failed");
+    }
+
+    //creates wordlists file if it doesnt exist
     if !Path::new("wordlists").exists() {
         fs::create_dir_all("wordlists");
         println!("wordlists folder created");
     }
     print!("Enter SHA-256 Hash: ");
+
 
     // --- Hash input ---
     let mut input = String::new();
@@ -34,6 +55,7 @@ fn main() -> io::Result<()> {
     
     let found = AtomicBool::new(false); 
     let start = Instant::now(); //timer
+
 
     // --- selecting list ---
     //goes through the lists one-by-one
