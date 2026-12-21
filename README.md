@@ -7,8 +7,20 @@ A simple CLI tool used to brute force SHA256 encryption.
 3. Put lists of words or passwords in the folder (some linked below)
 4. Run the program and enter the hash
 5. The Programm will now search the hash with every word in the lists + addons
-
-
+### Eco Mode:
+A mode that throttles your CPU usage to about 80%, so you can do someting else at the same time!
+- `sha256-cracker.exe`:
+  - To use this feature you have to start the programm in an command promt
+  ```
+  .\sha256-cracker.exe --eco
+  ```
+- `cargo run --release`:
+  - To use this feature you have to add "-- --eco" or "-- -e" to it
+  ```
+  cargo run --release -- --eco
+  cargo run --release -- -e
+  ```
+  
 ## Example Repositorys:
 - [SecList - Common-Credentials](https://github.com/danielmiessler/SecLists/tree/master/Passwords/Common-Credentials)
 - [Top englisch-wordlists](https://github.com/david47k/top-english-wordlists)
